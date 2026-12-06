@@ -15,9 +15,12 @@ test_that("easylift function tests with valid chain files", {
 
   res_plain <- easylift(x = gr1, to = "hg38", chain = chain_path)
   res_gz <- easylift(x = gr1, to = "hg38", chain = chain_gz)
+  # Consecutive .gz calls must not collide on temporary unzipped chain files
+  res_gz2 <- easylift(x = gr1, to = "hg38", chain = chain_gz)
 
   expect_s4_class(res_plain, "GRanges")
   expect_identical(res_plain, res_gz)
+  expect_identical(res_gz, res_gz2)
   expect_true(validObject(res_plain))
   expect_equal(unique(genome(res_plain)), "hg38")
   expect_equal(length(res_plain), 1L)

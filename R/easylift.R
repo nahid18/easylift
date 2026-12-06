@@ -114,8 +114,8 @@ easylift <- function(x, to, chain, bfc,
 
   # Check if the chain file is gzipped and unzip if needed
   if (tools::file_ext(chain) == "gz") {
-    tmp_dir <- tempdir()
-    unzipped_chain <- file.path(tmp_dir, "tmp.chain")
+    unzipped_chain <- tempfile(fileext = ".chain")
+    on.exit(unlink(unzipped_chain), add = TRUE)
     R.utils::gunzip(chain,
                     destname = unzipped_chain,
                     overwrite = TRUE,
