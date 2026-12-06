@@ -43,7 +43,7 @@ Minimum fraction of original bases that must map onto a target chromosome;
 lifted ranges below this threshold are retained in the output and flagged
 with \code{"low_match"} in \code{badLiftOver}. Set to \code{0} to disable,
 \code{0.5} (or lower) for repetitive/CNV regions, or \code{1} to require
-100\\% base mapping.}
+100\% base mapping.}
 }
 \value{
 A GRanges object with lifted genomic coordinates in the target
