@@ -92,15 +92,17 @@ three metadata columns to the returned `GRanges`:
 - `old_gr`: a `GRanges` column storing the original source coordinates
   and genome.
 - `badLiftOver`: `NA` for clean 1-to-1 liftOvers, or semicolon-separated
-  flags from `"failed"`, `"chr_change"`, `"width_expansion"`, and
-  `"split"`.
+  flags from `"failed"`, `"chr_change"`, `"width_expansion"`,
+  `"low_match"`, and `"split"`.
 
 By default, failed ranges are kept in place as zero-width placeholders
-(`keep_failed = TRUE`) and spans exceeding 4x the input width are
-flagged (`max_width_ratio = 4`):
+(`keep_failed = TRUE`), spans exceeding 4x the input width are flagged
+(`max_width_ratio = 4`), and lifted ranges with fewer than 95% of bases
+mapped are retained and flagged `"low_match"` (`min_match = 0.95`,
+tunable in `[0, 1]`, e.g., `0.5` for CNVs or `0` to disable):
 
 ``` r
-res <- easylift(gr, "hg38", chain, keep_failed = TRUE, max_width_ratio = 4)
+res <- easylift(gr, "hg38", chain, keep_failed = TRUE, max_width_ratio = 4, min_match = 0.95)
 
 # Keep only clean 1-to-1 liftOvers
 clean <- res[is.na(res$badLiftOver)]

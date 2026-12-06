@@ -123,17 +123,20 @@ test_that("easylift tracks clean, failed, chr_change, split, and width_expansion
   expect_equal(length(r6), 2L)
   expect_equal(mcols(r6)$badLiftOver, c("width_expansion;split", "width_expansion;split"))
 
-  # 7. chr_change;split (4 pieces on chr21, span 1005bp vs 1000bp input)
+  # 7. chr_change;low_match;split (4 pieces on chr21 totaling 397/1000 bp = 39.7% mapped)
   r7 <- res[mcols(res)$orig_idx == 7L]
   expect_equal(length(r7), 4L)
   expect_true(all(as.character(seqnames(r7)) == "chr21"))
-  expect_true(all(mcols(r7)$badLiftOver == "chr_change;split"))
+  expect_true(all(mcols(r7)$badLiftOver == "chr_change;low_match;split"))
 
-  # 8. Cross-chromosome split (2 pieces on chr1 with span ~1.6x, 1 piece on chr19)
+  # 8. Cross-chromosome split (2 pieces on chr1 totaling 100/50141 bp, 1 piece on chr19 of 41 bp)
   r8 <- res[mcols(res)$orig_idx == 8L]
   expect_equal(length(r8), 3L)
   expect_equal(as.character(seqnames(r8)), c("chr1", "chr1", "chr19"))
-  expect_equal(mcols(r8)$badLiftOver, c("split", "split", "chr_change;split"))
+  expect_equal(
+    mcols(r8)$badLiftOver,
+    c("low_match;split", "low_match;split", "chr_change;low_match;split")
+  )
 
   # keep_failed = FALSE drops failed rows while keeping all lifted rows identical
   res_drop <- easylift(gr, "hg38", chain_path, keep_failed = FALSE)
@@ -162,12 +165,62 @@ test_that("max_width_ratio parameter controls width_expansion flagging", {
   expect_equal(mcols(res_inf[mcols(res_inf)$orig_idx == 1L])$badLiftOver, c("split", "split"))
 
   # Tightening threshold to 1.5 flags the 1.60x chr1 pieces but NOT the 41bp chr19 piece
-  res_tight <- easylift(gr, "hg38", chain_path, max_width_ratio = 1.5)
+  res_tight <- easylift(gr, "hg38", chain_path, max_width_ratio = 1.5, min_match = 0)
   r2_tight <- res_tight[mcols(res_tight)$orig_idx == 2L]
   expect_equal(
     mcols(r2_tight)$badLiftOver,
     c("width_expansion;split", "width_expansion;split", "chr_change;split")
   )
+})
+
+test_that("min_match parameter flags low_match while retaining lifted coordinates", {
+  chain_path <- system.file("extdata", "hg19ToHg38.over.chain", package = "easylift")
+
+  # 1. chr1:9501-10500 (width 1000): 500bp unmapped (9501-10000) + 500bp mapped (10001-10500) -> exact 50.0% match
+  # 2. chr1:10001-11000 (width 1000): 1000/1000 = 100% match
+  # 3. chr1:1566060-1566080 (width 21): 2 pieces totaling 20/21 = 95.24% match
+  # 4. chr1:143149350-143150349 (width 1000): 4 pieces on chr21 totaling 397/1000 = 39.7% match
+  gr <- GenomicRanges::GRanges(
+    seqnames = "chr1",
+    ranges = IRanges::IRanges(
+      start = c(9501, 10001, 1566060, 143149350),
+      end   = c(10500, 11000, 1566080, 143150349)
+    ),
+    id = c("half", "full", "split95", "cnv40")
+  )
+  genome(gr) <- "hg19"
+
+  # Default min_match = 0.95 keeps the 50% range's coordinates and flags pure "low_match"
+  res_def <- easylift(gr, "hg38", chain_path)
+  r_half <- res_def[mcols(res_def)$orig_idx == 1L]
+  expect_equal(length(r_half), 1L)
+  expect_equal(start(r_half), 10001L)
+  expect_equal(end(r_half), 10500L)
+  expect_equal(mcols(r_half)$badLiftOver, "low_match")
+  expect_true(is.na(mcols(res_def[mcols(res_def)$orig_idx == 2L])$badLiftOver))
+  expect_equal(mcols(res_def[mcols(res_def)$orig_idx == 3L])$badLiftOver, c("split", "split"))
+  expect_true(all(mcols(res_def[mcols(res_def)$orig_idx == 4L])$badLiftOver == "chr_change;low_match;split"))
+
+  # Exact boundary: min_match = 0.5 passes the 50% range; min_match = 0.51 flags it
+  res_50 <- easylift(gr, "hg38", chain_path, min_match = 0.5)
+  expect_true(is.na(mcols(res_50[mcols(res_50)$orig_idx == 1L])$badLiftOver))
+  expect_true(all(mcols(res_50[mcols(res_50)$orig_idx == 4L])$badLiftOver == "chr_change;low_match;split"))
+
+  res_51 <- easylift(gr, "hg38", chain_path, min_match = 0.51)
+  expect_equal(mcols(res_51[mcols(res_51)$orig_idx == 1L])$badLiftOver, "low_match")
+
+  # Lowering to 0.35 clears low_match on the 39.7% mapped CNV-like range
+  res_35 <- easylift(gr, "hg38", chain_path, min_match = 0.35)
+  expect_true(all(mcols(res_35[mcols(res_35)$orig_idx == 4L])$badLiftOver == "chr_change;split"))
+
+  # min_match = 0 disables low_match flagging completely
+  res_0 <- easylift(gr, "hg38", chain_path, min_match = 0)
+  expect_false(any(grepl("low_match", mcols(res_0)$badLiftOver)))
+
+  # min_match = 1 requires 100% mapping: flags 95.24% split while keeping 100% range clean
+  res_1 <- easylift(gr, "hg38", chain_path, min_match = 1)
+  expect_true(is.na(mcols(res_1[mcols(res_1)$orig_idx == 2L])$badLiftOver))
+  expect_equal(mcols(res_1[mcols(res_1)$orig_idx == 3L])$badLiftOver, c("low_match;split", "low_match;split"))
 })
 
 test_that("easylift handles edge cases: all-failed, 0-mcols, NCBI style, and re-lifting", {
@@ -258,7 +311,7 @@ test_that("easylift function tests with error cases", {
   expect_error(easylift(x = gr5, to = NULL, chain = chain_path))
   expect_error(easylift(x = gr5, to = NULL))
 
-  # Invalid keep_failed and max_width_ratio arguments
+  # Invalid keep_failed, max_width_ratio, and min_match arguments
   expect_error(easylift(gr5, "hg38", chain_path, keep_failed = NA))
   expect_error(easylift(gr5, "hg38", chain_path, keep_failed = "TRUE"))
   expect_error(easylift(gr5, "hg38", chain_path, keep_failed = c(TRUE, FALSE)))
@@ -266,6 +319,11 @@ test_that("easylift function tests with error cases", {
   expect_error(easylift(gr5, "hg38", chain_path, max_width_ratio = -2))
   expect_error(easylift(gr5, "hg38", chain_path, max_width_ratio = NA_real_))
   expect_error(easylift(gr5, "hg38", chain_path, max_width_ratio = "4"))
+  expect_error(easylift(gr5, "hg38", chain_path, min_match = -0.01))
+  expect_error(easylift(gr5, "hg38", chain_path, min_match = 1.01))
+  expect_error(easylift(gr5, "hg38", chain_path, min_match = NA_real_))
+  expect_error(easylift(gr5, "hg38", chain_path, min_match = "0.95"))
+  expect_error(easylift(gr5, "hg38", chain_path, min_match = c(0.5, 0.95)))
 })
 
 test_that("easylift succeeds with BiocFileCache and scales to 200k ranges", {

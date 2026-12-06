@@ -4,7 +4,15 @@
 \alias{easylift}
 \title{Lift genomic coordinates from one genome assembly to another.}
 \usage{
-easylift(x, to, chain, bfc, keep_failed = TRUE, max_width_ratio = 4)
+easylift(
+  x,
+  to,
+  chain,
+  bfc,
+  keep_failed = TRUE,
+  max_width_ratio = 4,
+  min_match = 0.95
+)
 }
 \arguments{
 \item{x}{A GRanges object with genomic coordinates in the original assembly.}
@@ -29,6 +37,13 @@ dropped from the output.}
 ranges whose target span exceeds \code{max_width_ratio} times the original
 width are flagged with \code{"width_expansion"} in \code{badLiftOver}. Set
 to \code{Inf} to disable width-expansion flagging.}
+
+\item{min_match}{Numeric scalar in \code{[0, 1]} (default \code{0.95}).
+Minimum fraction of original bases that must map onto a target chromosome;
+lifted ranges below this threshold are retained in the output and flagged
+with \code{"low_match"} in \code{badLiftOver}. Set to \code{0} to disable,
+\code{0.5} (or lower) for repetitive/CNV regions, or \code{1} to require
+100\\% base mapping.}
 }
 \value{
 A GRanges object with lifted genomic coordinates in the target
@@ -43,7 +58,7 @@ coordinates (with source \code{seqinfo}/\code{genome}).}
 \item{\code{badLiftOver}}{Character vector flagging potential liftover
 issues: \code{NA} for clean 1-to-1 liftOvers, or semicolon-separated
 combinations of \code{"failed"}, \code{"chr_change"},
-\code{"width_expansion"}, and \code{"split"}.}
+\code{"width_expansion"}, \code{"low_match"}, and \code{"split"}.}
 }
 }
 \description{

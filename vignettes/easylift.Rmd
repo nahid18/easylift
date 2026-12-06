@@ -93,9 +93,9 @@ All original metadata columns of `gr` are preserved alongside three tracking/QC 
 
 - `orig_idx`: integer index linking each output row back to `gr` (split ranges emit multiple rows with the same `orig_idx`).
 - `old_gr`: a `GRanges` column holding the original source coordinates and genome.
-- `badLiftOver`: `NA` for clean 1-to-1 liftOvers, or semicolon-separated combinations of `"failed"`, `"chr_change"`, `"width_expansion"`, and `"split"`.
+- `badLiftOver`: `NA` for clean 1-to-1 liftOvers, or semicolon-separated combinations of `"failed"`, `"chr_change"`, `"width_expansion"`, `"low_match"`, and `"split"`.
 
-You can drop failed ranges with `keep_failed = FALSE` (default `TRUE`, which keeps failed ranges as zero-width placeholders with `badLiftOver = "failed"`) and tune width-expansion detection with `max_width_ratio` (default `4`):
+You can drop failed ranges with `keep_failed = FALSE` (default `TRUE`, which keeps failed ranges as zero-width placeholders with `badLiftOver = "failed"`), tune width-expansion detection with `max_width_ratio` (default `4`), and tune the minimum mapped base fraction with `min_match` (default `0.95`, in `[0, 1]`, e.g., `0.5` for CNVs or `0` to disable; below-threshold ranges are kept and flagged `"low_match"`):
 
 ```{r qc}
 # Summary of liftover outcomes
