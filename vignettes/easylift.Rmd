@@ -85,7 +85,24 @@ Call `easylift` with `GRanges` object, target genome and the chain file.
 
 ```{r run}
 # Here, "hg38" is the target genome
-easylift(gr, "hg38", chain)
+res <- easylift(gr, "hg38", chain)
+res
+```
+
+All original metadata columns of `gr` are preserved alongside three tracking/QC columns:
+
+- `orig_idx`: integer index linking each output row back to `gr` (split ranges emit multiple rows with the same `orig_idx`).
+- `old_gr`: a `GRanges` column holding the original source coordinates and genome.
+- `badLiftOver`: `NA` for clean 1-to-1 liftOvers, or semicolon-separated combinations of `"failed"`, `"chr_change"`, `"width_expansion"`, and `"split"`.
+
+You can drop failed ranges with `keep_failed = FALSE` (default `TRUE`, which keeps failed ranges as zero-width placeholders with `badLiftOver = "failed"`) and tune width-expansion detection with `max_width_ratio` (default `4`):
+
+```{r qc}
+# Summary of liftover outcomes
+table(res$badLiftOver, useNA = "ifany")
+
+# Keep only clean 1-to-1 liftOvers
+res[is.na(res$badLiftOver)]
 ```
 
 ## Run with BiocFileCache
@@ -109,22 +126,10 @@ gr |> easylift("hg38")
 
 # Citation
 
-To cite package `easylift` in publications use:
+To cite package `easylift` in publications, run `citation("easylift")`:
 
-  Al Nahid A, Pagès H, Love M (2023). _easylift: An R package to perform
-  genomic liftover_. R package version 1.0.0,
-  https://github.com/nahid18/easylift.
-
-A BibTeX entry for LaTeX users is
-
-```
-  @Manual{,
-    title = {easylift: An R package to perform genomic liftover},
-    author = {Abdullah Al Nahid, Hervé Pagès, Michael Love},
-    year = {2023},
-    note = {R package version 1.0.0},
-    url = {https://github.com/nahid18/easylift},
-  }
+```{r citation}
+print(citation("easylift"), bibtex = TRUE)
 ```
 
 Please note that the `easylift` was only made possible thanks to many other R and bioinformatics software authors, which are cited either in the vignettes and/or the paper(s) describing this package.

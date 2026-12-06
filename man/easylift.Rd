@@ -4,7 +4,7 @@
 \alias{easylift}
 \title{Lift genomic coordinates from one genome assembly to another.}
 \usage{
-easylift(x, to, chain, bfc)
+easylift(x, to, chain, bfc, keep_failed = TRUE, max_width_ratio = 4)
 }
 \arguments{
 \item{x}{A GRanges object with genomic coordinates in the original assembly.}
@@ -17,9 +17,34 @@ will look in the default BiocFileCache for a properly named chain file.}
 
 \item{bfc}{A BiocFileCache object (optional), if not provided (most typically)
 the default location will be used.}
+
+\item{keep_failed}{Logical scalar (default \code{TRUE}). If \code{TRUE},
+input ranges that fail to lift over are retained in their original position
+as zero-width placeholder ranges (\code{width == 0}) on a valid target
+seqlevel, with \code{badLiftOver = "failed"} and the untouched source range
+stored in \code{mcols(res)$old_gr}. If \code{FALSE}, failed ranges are
+dropped from the output.}
+
+\item{max_width_ratio}{Positive numeric scalar (default \code{4}). Lifted
+ranges whose target span exceeds \code{max_width_ratio} times the original
+width are flagged with \code{"width_expansion"} in \code{badLiftOver}. Set
+to \code{Inf} to disable width-expansion flagging.}
 }
 \value{
-A GRanges object with lifted genomic coordinates.
+A GRanges object with lifted genomic coordinates in the target
+assembly. All original metadata columns from \code{x} are preserved, along
+with three additional metadata columns:
+\describe{
+\item{\code{orig_idx}}{Integer index mapping each output row back to its
+input range in \code{x}. Split ranges produce multiple rows sharing the
+same \code{orig_idx}.}
+\item{\code{old_gr}}{A \code{GRanges} column storing the original source
+coordinates (with source \code{seqinfo}/\code{genome}).}
+\item{\code{badLiftOver}}{Character vector flagging potential liftover
+issues: \code{NA} for clean 1-to-1 liftOvers, or semicolon-separated
+combinations of \code{"failed"}, \code{"chr_change"},
+\code{"width_expansion"}, and \code{"split"}.}
+}
 }
 \description{
 This function takes a GRanges object with genomic coordinates in one genome

@@ -1,7 +1,7 @@
 Package: easylift
 Title: An R package to perform genomic liftover
-Version: 1.1.0
-Date: 2023-10-24
+Version: 1.99.0
+Date: 2026-12-06
 Authors@R: 
     c(
     person("Abdullah", "Al Nahid", email= "abdnahid56@gmail.com", role = c("aut", "cre"), comment = c(ORCID = "0000-0002-4390-0768")),
@@ -14,19 +14,20 @@ URL: https://github.com/nahid18/easylift, https://nahid18.github.io/easylift
 BugReports: https://github.com/nahid18/easylift/issues
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
-RoxygenNote: 7.2.3
+RoxygenNote: 7.3.3
 Depends:
     GenomicRanges,
     BiocFileCache
 Imports:
     rtracklayer,
     GenomeInfoDb,
+    IRanges,
+    S4Vectors,
     R.utils,
     tools,
     methods
 Suggests: 
     testthat (>= 3.0.0),
-    IRanges,
     knitr,
     BiocStyle,
     rmarkdown
