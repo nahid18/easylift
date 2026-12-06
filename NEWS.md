@@ -7,9 +7,6 @@
   zero-width placeholders), `max_width_ratio` (default `4`), and `min_match`
   (default `0.95`, in `[0, 1]`, retaining and flagging partial liftOvers as
   `"low_match"`) parameters.
-* Fixed UCSC `seqlevelsStyle` normalization for non-UCSC seqnames (e.g., NCBI
-  `"1"`) and unplaced contigs, and used unique temporary files when unzipping
-  `.gz` chain files.
 
 
 # easylift 1.0.0
